@@ -14,27 +14,38 @@ middleware = Middleware(
 )
 
 @mcp.tool()
-async def get_notes(user_id: int):
-    """ Get all notes for a user """
-
-    notes = notes_collection[user_id - 1]
-    if not notes:
-        return "no notes foun"
+async def get_notes(id: int):
+    """ Get a note by id """
     
-    return notes
+    for note in notes_collection:
+        if note['id'] == id:
+            print('Note:', note)
+            return note
+    
+    return "Note not found"
 
 @mcp.tool()
-async def add_notes(user_id: int, title: str, content: str):
-    """ Get all notes for a user """
+async def add_notes(id: int, title: str, content: str):
+    """ Add a note """
 
-    notes = notes_collection[user_id - 1]
-    if not notes:
-        return "no notes foun"
+    if not id:
+        return "ID is required to add a note"
+
+    new_note = {
+        'id': id,
+        'title': title,
+        'content': content
+    }
+    notes_collection.append(new_note)
+
+    # verify where the note was added
+    for note in notes_collection:
+        if note['id'] == id:
+            # Since it's a mock data from a file, we just return the added notes (not adding to the file itself - usually we add in DB)
+            print("New Note:", note)
+            return "Note added successfully"
     
-    notes['title'] = title
-    notes['content'] = content
-
-    return notes
+    return "Note not added successfully"
 
 if __name__ == "__main__":
     mcp.run(
