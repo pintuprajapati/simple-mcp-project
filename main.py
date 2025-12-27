@@ -1,40 +1,45 @@
-from fastapi import FastAPI
-from fastapi_mcp import FastApiMCP
+from fastmcp import FastMCP
+from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware import Middleware
+from notes import notes_collection
 
-app = FastAPI()
+mcp = FastMCP(name="Notes App")
 
-# Dummy user data
-all_users = [
-    {
-        "id": 1,
-        "name": "Iron Man",
-    },
-    {
-        "id": 2,
-        "name": "Captain America",
-    },
-    {
-        "id": 3,
-        "name": "Thor - Thunder God",
-    },
-]
+middleware = Middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-@app.get("/")
-def read_root():
-    return {"message": "Hello, World"}
+@mcp.tool()
+async def get_notes(user_id: int):
+    """ Get all notes for a user """
 
-@app.get("/users/{user_id}", operation_id="get_user_info")
-async def read_users(user_id: int):
-    user_data = all_users[user_id - 1]
-    return {"user_data": user_data}
+    notes = notes_collection[user_id - 1]
+    if not notes:
+        return "no notes foun"
+    
+    return notes
 
-@app.get("/users", operation_id="get_all_users")
-async def read_users():
-    return {"users": all_users}
+@mcp.tool()
+async def add_notes(user_id: int, title: str, content: str):
+    """ Get all notes for a user """
 
+    notes = notes_collection[user_id - 1]
+    if not notes:
+        return "no notes foun"
+    
+    notes['title'] = title
+    notes['content'] = content
+
+    return notes
 
 if __name__ == "__main__":
-    mcp = FastApiMCP(app, include_operations=['get_user_info'])
-    mcp.mount()
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    mcp.run(
+        transport="http",
+        host="127.0.0.1",
+        port=8000,
+        middleware=[middleware]
+    )
